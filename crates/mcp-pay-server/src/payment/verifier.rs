@@ -14,12 +14,15 @@ pub enum PaymentError {
     InvalidSignature,
 
     #[error("Payment amount insufficient: required {required}, got {actual}")]
+    #[allow(dead_code, reason = "reserved verification outcome")]
     InsufficientAmount { required: String, actual: String },
 
     #[error("Payment expired")]
+    #[allow(dead_code, reason = "reserved verification outcome")]
     Expired,
 
     #[error("Unsupported payment rail: {0}")]
+    #[allow(dead_code, reason = "reserved verification outcome")]
     UnsupportedRail(String),
 
     #[error("Verification failed: {0}")]
@@ -50,7 +53,11 @@ pub struct PriceRequirement {
 }
 
 impl PriceRequirement {
-    pub fn new(resource: impl Into<String>, amount: impl Into<String>, currency: impl Into<String>) -> Self {
+    pub fn new(
+        resource: impl Into<String>,
+        amount: impl Into<String>,
+        currency: impl Into<String>,
+    ) -> Self {
         Self {
             resource: resource.into(),
             amount: amount.into(),
@@ -97,11 +104,11 @@ impl PaymentReceipt {
     }
 
     /// Decode receipt from base64 header value.
+    #[allow(dead_code, reason = "unused by the current server entry point")]
     pub fn from_header_value(value: &str) -> Result<Self, PaymentError> {
         let bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, value)
             .map_err(|e| PaymentError::InvalidPayload(e.to_string()))?;
-        serde_json::from_slice(&bytes)
-            .map_err(|e| PaymentError::InvalidPayload(e.to_string()))
+        serde_json::from_slice(&bytes).map_err(|e| PaymentError::InvalidPayload(e.to_string()))
     }
 }
 
@@ -178,9 +185,11 @@ pub trait PaymentVerifier: Send + Sync {
     fn create_payment_required(&self, requirement: &PriceRequirement) -> PaymentRequired;
 
     /// Get the payment rail type.
+    #[allow(dead_code, reason = "unused by the current server entry point")]
     fn rail(&self) -> &str;
 
     /// Check if this verifier supports a given rail.
+    #[allow(dead_code, reason = "optional rail selection hook")]
     fn supports(&self, rail: &str) -> bool {
         self.rail() == rail
     }

@@ -55,7 +55,14 @@ pub async fn get_current(city: &str) -> String {
 pub async fn get_forecast(city: &str) -> String {
     let hash = city.bytes().map(|b| b as u32).sum::<u32>();
 
-    let conditions = ["Sunny", "Cloudy", "Partly Cloudy", "Rainy", "Clear", "Thunderstorm"];
+    let conditions = [
+        "Sunny",
+        "Cloudy",
+        "Partly Cloudy",
+        "Rainy",
+        "Clear",
+        "Thunderstorm",
+    ];
 
     let forecast: Vec<ForecastEntry> = (0..7)
         .map(|day| {
@@ -80,6 +87,7 @@ pub async fn get_forecast(city: &str) -> String {
 /// Get historical weather data (PAID - tiered pricing).
 ///
 /// This demonstrates tiered pricing where bulk queries are cheaper.
+#[allow(dead_code, reason = "unused by the current server entry point")]
 pub async fn get_historical(city: &str, days: u32) -> String {
     let hash = city.bytes().map(|b| b as u32).sum::<u32>();
 

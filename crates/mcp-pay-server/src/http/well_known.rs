@@ -3,10 +3,10 @@
 //! Serves the mcp-pay.json manifest at /.well-known/mcp-pay.json
 
 use axum::{
+    Json,
     extract::State,
     http::header,
     response::{IntoResponse, Response},
-    Json,
 };
 
 use mcp_pay_schema::{
@@ -48,18 +48,16 @@ pub async fn mcp_pay_json(State(state): State<AppState>) -> Response {
     );
 
     // Build payment rails
-    let rails = vec![
-        PaymentRail {
-            rail: mcp_pay_schema::RailType::X402,
-            network: Some(config.network.clone()),
-            asset: Some(config.asset.clone()),
-            contract: config.contract.clone(),
-            pay_to: Some(config.pay_to_address.clone()),
-            facilitator: Some(config.x402_facilitator.clone()),
-            priority: 0,
-            ..Default::default()
-        },
-    ];
+    let rails = vec![PaymentRail {
+        rail: mcp_pay_schema::RailType::X402,
+        network: Some(config.network.clone()),
+        asset: Some(config.asset.clone()),
+        contract: config.contract.clone(),
+        pay_to: Some(config.pay_to_address.clone()),
+        facilitator: Some(config.x402_facilitator.clone()),
+        priority: 0,
+        ..Default::default()
+    }];
 
     // Build manifest (server_card path per SEP-2127)
     let manifest = McpPayManifest::new("0.1", pricing, rails)

@@ -1,10 +1,7 @@
 pub mod middleware;
 pub mod well_known;
 
-use axum::{
-    routing::get,
-    Router,
-};
+use axum::{Router, routing::get};
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
@@ -23,10 +20,7 @@ pub struct AppState {
 pub fn create_router(config: Config) -> Router {
     let verifier = Arc::new(X402Verifier::new(&config));
 
-    let state = AppState {
-        config,
-        verifier,
-    };
+    let state = AppState { config, verifier };
 
     // CORS configuration for browser-based clients
     let cors = CorsLayer::new()
@@ -64,7 +58,12 @@ mod tests {
         let app = create_router(config);
 
         let response = app
-            .oneshot(Request::builder().uri("/health").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
 

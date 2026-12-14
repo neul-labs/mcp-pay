@@ -42,8 +42,7 @@ async fn main() -> Result<()> {
     // Initialize logging
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| EnvFilter::new("info")),
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
 
@@ -63,10 +62,7 @@ async fn main() -> Result<()> {
     // Bind and serve
     let listener = TcpListener::bind(&config.http_addr).await?;
 
-    tracing::info!(
-        "Server listening on http://{}",
-        config.http_addr
-    );
+    tracing::info!("Server listening on http://{}", config.http_addr);
     tracing::info!(
         "Payment manifest at http://{}/.well-known/mcp/pay.json",
         config.http_addr

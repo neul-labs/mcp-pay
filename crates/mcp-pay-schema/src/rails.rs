@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn test_rail_priority_sorting() {
-        let mut rails = vec![
+        let mut rails = [
             PaymentRail::stripe("https://checkout.example.com"),
             PaymentRail::x402_base_usdc("0x123"),
             PaymentRail::lightning("lnurl..."),

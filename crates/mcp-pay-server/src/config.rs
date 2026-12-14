@@ -29,6 +29,7 @@ pub struct Config {
     pub price_per_call: String,
 
     /// Enable debug mode
+    #[allow(dead_code, reason = "unused by the current server entry point")]
     pub debug: bool,
 }
 
@@ -55,8 +56,7 @@ impl Config {
 
             contract: env::var("CONTRACT").ok(),
 
-            price_per_call: env::var("PRICE_PER_CALL")
-                .unwrap_or_else(|_| "0.003".to_string()),
+            price_per_call: env::var("PRICE_PER_CALL").unwrap_or_else(|_| "0.003".to_string()),
 
             debug: env::var("DEBUG")
                 .map(|v| v == "1" || v.to_lowercase() == "true")

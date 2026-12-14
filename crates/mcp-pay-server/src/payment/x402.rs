@@ -87,6 +87,7 @@ impl X402Verifier {
     }
 
     /// Create a verifier with explicit parameters.
+    #[allow(dead_code, reason = "unused by the current server entry point")]
     pub fn with_params(
         facilitator_url: impl Into<String>,
         pay_to: impl Into<String>,
@@ -104,6 +105,7 @@ impl X402Verifier {
     }
 
     /// Set the token contract address.
+    #[allow(dead_code, reason = "unused by the current server entry point")]
     pub fn with_contract(mut self, contract: impl Into<String>) -> Self {
         self.contract = Some(contract.into());
         self

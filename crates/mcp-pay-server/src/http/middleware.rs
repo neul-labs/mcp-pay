@@ -5,7 +5,7 @@
 use axum::{
     body::Body,
     extract::{Query, State},
-    http::{header, StatusCode},
+    http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
@@ -55,16 +55,10 @@ pub async fn weather_forecast(
     let config = &state.config;
 
     // Check for payment header
-    let payment_header = headers
-        .get("X-PAYMENT")
-        .and_then(|v| v.to_str().ok());
+    let payment_header = headers.get("X-PAYMENT").and_then(|v| v.to_str().ok());
 
-    let requirement = PriceRequirement::new(
-        "get_forecast",
-        &config.price_per_call,
-        "USD",
-    )
-    .with_description("7-day weather forecast");
+    let requirement = PriceRequirement::new("get_forecast", &config.price_per_call, "USD")
+        .with_description("7-day weather forecast");
 
     match payment_header {
         Some(payment_payload) => {

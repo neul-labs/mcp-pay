@@ -157,19 +157,15 @@ pub enum PricingModel {
 /// Billing unit for pricing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum BillingUnit {
+    #[default]
     Call,
     Request,
     Token,
     Byte,
     Second,
     Month,
-}
-
-impl Default for BillingUnit {
-    fn default() -> Self {
-        Self::Call
-    }
 }
 
 /// Pricing tier for tiered pricing model.

@@ -86,11 +86,13 @@ impl PaymentStats {
         let mut factors = 0;
 
         // Success rate contributes up to 0.4
-        if let Some(rate) = &self.success_rate {
-            if let Ok(r) = rate.parse::<f64>() {
-                score += (r / 100.0).min(1.0) * 0.4;
-                factors += 1;
-            }
+        if let Some(r) = self
+            .success_rate
+            .as_ref()
+            .and_then(|rate| rate.parse::<f64>().ok())
+        {
+            score += (r / 100.0).min(1.0) * 0.4;
+            factors += 1;
         }
 
         // Transaction volume contributes up to 0.3
@@ -114,11 +116,7 @@ impl PaymentStats {
             factors += 1;
         }
 
-        if factors > 0 {
-            score
-        } else {
-            0.0
-        }
+        if factors > 0 { score } else { 0.0 }
     }
 }
 
@@ -144,7 +142,11 @@ mod tests {
             .with_avg_settlement(50);
 
         let score = stats.trust_score();
-        assert!(score > 0.7, "Score should be high for good stats: {}", score);
+        assert!(
+            score > 0.7,
+            "Score should be high for good stats: {}",
+            score
+        );
     }
 
     #[test]

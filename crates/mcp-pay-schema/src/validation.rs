@@ -51,11 +51,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), ValidationError> {
     }
 
     // Validate accepts is an array
-    if !obj
-        .get("accepts")
-        .map(|v| v.is_array())
-        .unwrap_or(false)
-    {
+    if !obj.get("accepts").map(|v| v.is_array()).unwrap_or(false) {
         return Err(ValidationError::InvalidValue {
             field: "accepts".into(),
             reason: "Must be an array".into(),
@@ -82,10 +78,12 @@ fn is_version(version: &str) -> bool {
 }
 
 fn validate_payment_rail(rail: &Value, index: usize) -> Result<(), ValidationError> {
-    let obj = rail.as_object().ok_or_else(|| ValidationError::InvalidValue {
-        field: format!("accepts[{}]", index),
-        reason: "Rail must be an object".into(),
-    })?;
+    let obj = rail
+        .as_object()
+        .ok_or_else(|| ValidationError::InvalidValue {
+            field: format!("accepts[{}]", index),
+            reason: "Rail must be an object".into(),
+        })?;
 
     // Rail type is required
     if !obj.contains_key("rail") {
