@@ -30,7 +30,11 @@ Agent                          MCP Server                    Facilitator
   |                                |  POST /verify                |
   |                                |----------------------------->|
   |                                |                              |
-  |                                |  { valid: true }             |
+  |                                |  { isValid: true }           |
+  |                                |<-----------------------------|
+  |                                |  POST /settle                |
+  |                                |----------------------------->|
+  |                                |  { success: true }           |
   |                                |<-----------------------------|
   |                                |                              |
   |  200 OK                        |                              |
@@ -85,29 +89,54 @@ The reference verifier expects this payload (after base64 decoding):
   "network": "eip155:8453",
   "payload": {
     "signature": "0x…",
-    "authorization": "…",
     "amount": "0.003",
-    "nonce": "…",
+    "pay_to": "0x…",
+    "asset": "USDC",
+    "resource": "get_forecast",
+    "nonce": "0x…",
     "expiry": 1717678800
   }
 }
 ```
 
-`signature` is required; `authorization`, `amount`, `nonce`, and `expiry` are
-optional.
+`signature`, `amount`, `pay_to`, `nonce` and `expiry` are required. `asset`
+and `resource` are optional, but must match the issued requirement when
+present.
+
+`authorization` may instead carry a structured transfer authorization, in
+which case its fields take the place of the flat ones:
+
+```json
+"authorization": {
+  "from": "0x…",
+  "to": "0x…",
+  "value": "0.003",
+  "validAfter": 1717678200,
+  "validBefore": 1717678860,
+  "nonce": "0x…"
+}
+```
 
 ## Server-Side Verification
 
 `X402Verifier::verify` does the following:
 
 1. Base64-decode and JSON-parse the `X-PAYMENT` payload.
-2. Reject the request if the payload network does not match the server's
-   configured `NETWORK`.
-3. POST the payload to `<X402_FACILITATOR>/verify`.
-4. Reject if the facilitator returns a non-success HTTP status or
-   `{ "valid": false }`.
-5. Return a `PaymentReceipt` containing the facilitator-provided `tx_hash`,
-   a `settled_at` epoch second, plus the request's amount, currency, rail
+2. Check the payload against the requirement the server issued for the
+   resource: scheme and network must match, the amount must be at least
+   `max_amount_required`, the recipient must be the configured `pay_to`,
+   `asset` and `resource` (when present) must match, and the validity window
+   must be current and no longer than `max_timeout_seconds` (with 60 seconds
+   of allowed clock skew).
+3. Reject the payload if its nonce has already been accepted and has not
+   yet expired.
+4. POST `{ x402Version, paymentPayload, paymentRequirements }` to
+   `<X402_FACILITATOR>/verify`, and reject if the facilitator returns a
+   non-success HTTP status or a negative result (`valid` / `isValid`).
+5. POST the same body to `<X402_FACILITATOR>/settle`, and reject unless it
+   returns `success: true`.
+6. Return a `PaymentReceipt` containing the settlement transaction hash,
+   a `settled_at` epoch second, the amount paid, the request's currency, rail
    (`"x402"`), and network.
 
 The receipt is serialised into the `X-PAYMENT-RESPONSE` header on the success
@@ -131,9 +160,15 @@ X-PAYMENT-ERROR: <message>
 Errors surfaced by the verifier include:
 
 - `InvalidPayload` — base64 or JSON parsing failed.
-- `VerificationFailed` — network mismatch or facilitator rejection.
+- `InvalidPayload` — a required field (amount, recipient, nonce, expiry) is
+  missing or malformed.
+- `InsufficientAmount` — the amount is below the issued requirement.
+- `Expired` — the payment's validity window has passed.
+- `AlreadyUsed` — the payment's nonce has already been accepted.
+- `VerificationFailed` — a scheme, network, recipient, asset, resource or
+  validity mismatch, a facilitator error, or a failed settlement.
 - `NetworkError` — couldn't reach the facilitator.
-- `InvalidSignature` — facilitator returned `valid: false`.
+- `InvalidSignature` — the facilitator rejected the payment.
 
 ## Security Considerations
 

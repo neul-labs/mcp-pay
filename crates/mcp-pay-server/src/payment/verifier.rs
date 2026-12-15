@@ -14,12 +14,13 @@ pub enum PaymentError {
     InvalidSignature,
 
     #[error("Payment amount insufficient: required {required}, got {actual}")]
-    #[allow(dead_code, reason = "reserved verification outcome")]
     InsufficientAmount { required: String, actual: String },
 
     #[error("Payment expired")]
-    #[allow(dead_code, reason = "reserved verification outcome")]
     Expired,
+
+    #[error("Payment authorization has already been used")]
+    AlreadyUsed,
 
     #[error("Unsupported payment rail: {0}")]
     #[allow(dead_code, reason = "reserved verification outcome")]
