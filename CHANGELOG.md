@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `mcp-pay-schema`: the `mcp-pay.json` manifest for declaring tool pricing and payment rails (x402, MPP, Lightning, card), served at `/.well-known/mcp/pay.json`.
+- `mcp-pay-server`: a reference Rust server with free and payment-gated endpoints using the HTTP 402 flow.
 
 ### Changed
 
@@ -16,3 +26,5 @@
 - The facilitator request body is now
   `{ x402Version, paymentPayload, paymentRequirements }` instead of the bare
   payment payload.
+
+[Unreleased]: https://github.com/neul-labs/mcp-pay/commits/main
