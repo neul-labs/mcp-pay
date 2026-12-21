@@ -60,6 +60,12 @@ Comment on an issue to claim it before you start, so nobody duplicates the work.
 
 If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1). The organization-wide [contributing guide](https://github.com/neul-labs/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/neul-labs/.github/blob/main/CODE_OF_CONDUCT.md) also apply.
 
+## Releasing
+
+Maintainers only. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading, bump the workspace version in `Cargo.toml`, and merge that to `main`.
+Then tag the merge commit `vX.Y.Z` and push the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
+The release workflow creates the GitHub Release with that `CHANGELOG.md` section as its notes, and fails if the section is missing. The workflow does not publish to crates.io.
+
 ## Code of conduct
 
 - Be respectful and constructive.
@@ -76,4 +82,4 @@ Open an issue tagged `question` if you're unsure about:
 - Architecture or design decisions
 - Whether a feature is planned
 
-Reaching the maintainer privately: **me@dipankar.name**.
+For security matters, report privately through [Report a vulnerability](https://github.com/neul-labs/mcp-pay/security/advisories/new). For everything else, open an issue or start a discussion.

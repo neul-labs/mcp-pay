@@ -2,6 +2,7 @@
 
 **Payment awareness layer for MCP (Model Context Protocol)**
 
+[![CI](https://github.com/neul-labs/mcp-pay/actions/workflows/ci.yml/badge.svg)](https://github.com/neul-labs/mcp-pay/actions/workflows/ci.yml)
 [![Crates.io](https://img.shields.io/crates/v/mcp-pay-schema)](https://crates.io/crates/mcp-pay-schema)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
