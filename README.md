@@ -205,7 +205,7 @@ Licensed under the MIT license ([LICENSE](LICENSE) or https://opensource.org/lic
 
 ## Contributing
 
-Contributions welcome! Please read the specification before submitting PRs.
+Contributions are welcome. Start with a [good first issue](https://github.com/neul-labs/mcp-pay/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22): each one names the files involved and says when it is done. Comment on an issue to claim it, then read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Changes to the manifest format should start from the [specification](specs/mcp-pay-specification.md).
 
 ## Part of the Neul Labs toolchain
 

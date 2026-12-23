@@ -50,15 +50,29 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 
 ## Finding something to work on
 
-Open work for this project is on the Neul Labs public roadmap board: https://github.com/orgs/neul-labs/projects/1 (filter by the `mcp-pay` repository). Each item has a priority (P0 to P2) and a size (S is under two hours, M is about a day, L is several days).
+- [Good first issues](https://github.com/neul-labs/mcp-pay/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22): small and self-contained, each with file pointers and "Done when" criteria.
+- [Help wanted](https://github.com/neul-labs/mcp-pay/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22): larger pieces the maintainers would welcome.
+- `agent-ready`: the issue alone is enough for a coding agent (or a person who likes a precise brief).
+- `track: agent-infra`: mcp-pay belongs to this track, with ormai, memorg, stratafs and fastworker. If you like this area, try one of those next.
 
-- `good first issue`: small and self-contained, a good way to learn the codebase
-- `help wanted`: the maintainers would welcome a contribution
-- `agent-ready`: names the files involved and has "Done when" criteria, so it suits a coding agent
+All open work is also on the public roadmap board: https://github.com/orgs/neul-labs/projects/1 (filter by the `mcp-pay` repository).
 
-Comment on an issue to claim it before you start, so nobody duplicates the work. Ask questions in this repository's [Q&A discussions](https://github.com/neul-labs/mcp-pay/discussions/categories/q-a).
+### Claiming an issue
 
-If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1). The organization-wide [contributing guide](https://github.com/neul-labs/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/neul-labs/.github/blob/main/CODE_OF_CONDUCT.md) also apply.
+1. Comment "I'd like to take this" on the issue. If nobody else has claimed it, it is yours.
+2. If there is no pull request or update from you within 7 days, the issue is released and someone else may take it. Comment again if you need more time.
+3. One issue per pull request. Link it with `Fixes #N`.
+
+### Pull request expectations
+
+- CI runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`; run them before you push.
+- Bug fixes come with a test that failed before the fix. New behaviour comes with a test.
+- Changes to the manifest format update the specification, the JSON Schema and the Rust types in the same pull request.
+- Small, focused pull requests are reviewed first, usually within a few days.
+
+Ask questions in this repository's [Q&A discussions](https://github.com/neul-labs/mcp-pay/discussions/categories/q-a). Merged pull requests count toward your contributor profile on [neul-labs/talent](https://github.com/neul-labs/talent).
+
+If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1). The organization-wide [contributing guide](https://github.com/neul-labs/.github/blob/main/CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md) also apply.
 
 ## Releasing
 

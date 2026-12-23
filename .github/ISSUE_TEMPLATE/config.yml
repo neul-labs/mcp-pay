@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/neul-labs/mcp-pay/security/advisories/new
+    about: Report privately through GitHub's vulnerability reporting, not in a public issue (see SECURITY.md).
+  - name: Ask a question
+    url: https://github.com/neul-labs/mcp-pay/discussions/categories/q-a
+    about: Questions about the manifest format, the reference server or how to contribute.
+  - name: Find something to work on
+    url: https://github.com/neul-labs/mcp-pay/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22
+    about: Open good first issues, each with file pointers and "Done when" criteria.

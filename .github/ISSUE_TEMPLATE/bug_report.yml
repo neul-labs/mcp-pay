@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in mcp-pay does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security issues (for example a way to get a paid
+        response without paying) go through private vulnerability reporting, not
+        here: see SECURITY.md.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - mcp-pay-schema (manifest types and validation)
+        - mcp-pay-server (reference server, HTTP 402 flow)
+        - mcp-pay-cli
+        - Specification or JSON Schema (specs/)
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A manifest, a curl command or a short Rust snippet.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.1.0 or a commit SHA"
+  - type: input
+    id: rust
+    attributes:
+      label: Rust version (rustc --version)

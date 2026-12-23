@@ -6,7 +6,7 @@ mcp-pay is a payment-awareness layer for the Model Context Protocol: a manifest 
 
 ## Commands
 
-There is no CI yet (see #3), so run these yourself before opening a PR. The workspace uses Rust edition 2024, so you need Rust 1.85 or newer.
+CI (`.github/workflows/ci.yml`) runs these on every push and pull request; run them yourself before opening a PR. The workspace uses Rust edition 2024, so you need Rust 1.85 or newer.
 
 ```bash
 cargo build --workspace

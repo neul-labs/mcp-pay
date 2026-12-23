@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a change to the manifest format, the reference server or the CLI
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: |
+        What you would like to change. If it changes the manifest format, say how
+        `specs/mcp-pay-specification.md`, `specs/schema/pay.schema.json` and the
+        Rust types in `crates/mcp-pay-schema` would change together.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to open a pull request for this.
