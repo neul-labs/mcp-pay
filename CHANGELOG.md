@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `mcp-pay-server`: the x402 payment requirements in the 402 response body,
+  the `X-PAYMENT-REQUIRED` header and the `paymentRequirements` sent to the
+  facilitator now use the x402 wire names (`x402Version`,
+  `maxAmountRequired`, `payTo`, `maxTimeoutSeconds`) instead of snake_case.
+  The old snake_case names are still accepted when reading.
 - `mcp-pay-server`: x402 payments are now validated against the payment
   requirement the server issued (scheme, network, amount, recipient, asset,
   resource and validity window), sent to the facilitator together with those

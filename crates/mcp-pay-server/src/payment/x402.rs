@@ -798,11 +798,34 @@ mod tests {
         // The facilitator is given the requirements the server issued.
         let body = fac.last_body.lock().unwrap().clone().unwrap();
         let reqs = &body["paymentRequirements"];
-        assert_eq!(reqs["pay_to"], PAY_TO);
-        assert_eq!(reqs["max_amount_required"], "0.003");
+        assert_eq!(reqs["payTo"], PAY_TO);
+        assert_eq!(reqs["maxAmountRequired"], "0.003");
         assert_eq!(reqs["asset"], "USDC");
         assert_eq!(reqs["resource"], "get_forecast");
         assert_eq!(reqs["network"], NETWORK);
+
+        // The nested requirement uses the x402 wire names (camelCase), not snake_case.
+        let mut keys: Vec<&str> = reqs
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            [
+                "asset",
+                "maxAmountRequired",
+                "maxTimeoutSeconds",
+                "network",
+                "payTo",
+                "resource",
+                "scheme",
+            ]
+        );
+        assert_eq!(body["x402Version"], 2);
+        assert!(body.get("x402_version").is_none());
         assert_eq!(body["paymentPayload"]["payload"]["nonce"], "0xnonce1");
     }
 

@@ -114,9 +114,14 @@ impl PaymentReceipt {
 }
 
 /// x402 Payment Required response (matches x402 spec).
+///
+/// Serialized with the x402 wire names (camelCase). The previous snake_case
+/// names are still accepted when reading.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PaymentRequired {
     /// x402 protocol version
+    #[serde(alias = "x402_version")]
     pub x402_version: u32,
 
     /// Accepted payment schemes
@@ -124,7 +129,11 @@ pub struct PaymentRequired {
 }
 
 /// Individual payment requirement.
+///
+/// Serialized with the x402 wire names (camelCase). The previous snake_case
+/// names are still accepted when reading.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PaymentRequirement {
     /// Payment scheme (e.g., "exact")
     pub scheme: String,
@@ -133,19 +142,21 @@ pub struct PaymentRequirement {
     pub network: String,
 
     /// Maximum amount required
+    #[serde(alias = "max_amount_required")]
     pub max_amount_required: String,
 
     /// Resource being paid for
     pub resource: String,
 
     /// Recipient address
+    #[serde(alias = "pay_to")]
     pub pay_to: String,
 
     /// Asset/token
     pub asset: String,
 
     /// Maximum timeout in seconds
-    #[serde(default = "default_timeout")]
+    #[serde(default = "default_timeout", alias = "max_timeout_seconds")]
     pub max_timeout_seconds: u64,
 
     /// Extra data (optional)
@@ -226,5 +237,152 @@ mod tests {
 
         assert_eq!(decoded.amount, "0.003");
         assert_eq!(decoded.tx_hash, Some("0xabc123".to_string()));
+    }
+
+    fn keys(value: &serde_json::Value) -> Vec<String> {
+        let mut keys: Vec<String> = value.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    }
+
+    fn sample_payment_required(extra: Option<serde_json::Value>) -> PaymentRequired {
+        PaymentRequired {
+            x402_version: 2,
+            accepts: vec![PaymentRequirement {
+                scheme: "exact".to_string(),
+                network: "eip155:8453".to_string(),
+                max_amount_required: "0.003".to_string(),
+                resource: "get_forecast".to_string(),
+                pay_to: "0x1234".to_string(),
+                asset: "USDC".to_string(),
+                max_timeout_seconds: 60,
+                extra,
+            }],
+        }
+    }
+
+    #[test]
+    fn test_payment_required_serializes_outer_keys_as_camel_case() {
+        let value = serde_json::to_value(sample_payment_required(None)).unwrap();
+
+        assert_eq!(keys(&value), ["accepts", "x402Version"]);
+        assert_eq!(value["x402Version"], 2);
+        assert!(value.get("x402_version").is_none());
+    }
+
+    #[test]
+    fn test_payment_requirement_serializes_nested_keys_as_camel_case() {
+        let value = serde_json::to_value(sample_payment_required(None)).unwrap();
+        let requirement = &value["accepts"][0];
+
+        assert_eq!(
+            keys(requirement),
+            [
+                "asset",
+                "maxAmountRequired",
+                "maxTimeoutSeconds",
+                "network",
+                "payTo",
+                "resource",
+                "scheme",
+            ]
+        );
+        assert_eq!(requirement["maxAmountRequired"], "0.003");
+        assert_eq!(requirement["payTo"], "0x1234");
+        assert_eq!(requirement["maxTimeoutSeconds"], 60);
+
+        // `extra` keeps its name and is still omitted when absent.
+        let with_extra = serde_json::to_value(sample_payment_required(Some(serde_json::json!({
+            "contract": "0xabc"
+        }))))
+        .unwrap();
+        assert_eq!(
+            keys(&with_extra["accepts"][0]),
+            [
+                "asset",
+                "extra",
+                "maxAmountRequired",
+                "maxTimeoutSeconds",
+                "network",
+                "payTo",
+                "resource",
+                "scheme",
+            ]
+        );
+    }
+
+    #[test]
+    fn test_payment_required_header_uses_camel_case_keys() {
+        let encoded = sample_payment_required(None).to_base64();
+        let bytes =
+            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, encoded).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(keys(&value), ["accepts", "x402Version"]);
+        assert!(value["accepts"][0].get("payTo").is_some());
+        assert!(value["accepts"][0].get("pay_to").is_none());
+    }
+
+    #[test]
+    fn test_payment_required_reads_camel_case_input() {
+        let input = serde_json::json!({
+            "x402Version": 2,
+            "accepts": [{
+                "scheme": "exact",
+                "network": "eip155:8453",
+                "maxAmountRequired": "0.003",
+                "resource": "get_forecast",
+                "payTo": "0x1234",
+                "asset": "USDC",
+                "maxTimeoutSeconds": 60
+            }]
+        });
+
+        let decoded: PaymentRequired = serde_json::from_value(input).unwrap();
+        assert_eq!(decoded.x402_version, 2);
+        assert_eq!(decoded.accepts[0].max_amount_required, "0.003");
+        assert_eq!(decoded.accepts[0].pay_to, "0x1234");
+        assert_eq!(decoded.accepts[0].max_timeout_seconds, 60);
+    }
+
+    #[test]
+    fn test_payment_required_reads_old_snake_case_input() {
+        let input = serde_json::json!({
+            "x402_version": 2,
+            "accepts": [{
+                "scheme": "exact",
+                "network": "eip155:8453",
+                "max_amount_required": "0.003",
+                "resource": "get_forecast",
+                "pay_to": "0x1234",
+                "asset": "USDC",
+                "max_timeout_seconds": 45
+            }]
+        });
+
+        let decoded: PaymentRequired = serde_json::from_value(input).unwrap();
+        assert_eq!(decoded.x402_version, 2);
+        let requirement = &decoded.accepts[0];
+        assert_eq!(requirement.scheme, "exact");
+        assert_eq!(requirement.network, "eip155:8453");
+        assert_eq!(requirement.max_amount_required, "0.003");
+        assert_eq!(requirement.resource, "get_forecast");
+        assert_eq!(requirement.pay_to, "0x1234");
+        assert_eq!(requirement.asset, "USDC");
+        assert_eq!(requirement.max_timeout_seconds, 45);
+
+        // A nested requirement on its own also reads the old snake_case names.
+        let nested: PaymentRequirement = serde_json::from_value(serde_json::json!({
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "max_amount_required": "0.005",
+            "resource": "get_forecast",
+            "pay_to": "0x5678",
+            "asset": "USDC"
+        }))
+        .unwrap();
+        assert_eq!(nested.max_amount_required, "0.005");
+        assert_eq!(nested.pay_to, "0x5678");
+        assert_eq!(nested.max_timeout_seconds, 60);
     }
 }

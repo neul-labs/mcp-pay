@@ -158,5 +158,32 @@ mod tests {
 
         // Should include X-PAYMENT-REQUIRED header
         assert!(response.headers().contains_key("x-payment-required"));
+
+        // The 402 body and the X-PAYMENT-REQUIRED header use the x402 wire names (camelCase).
+        let header = response.headers()["x-payment-required"]
+            .to_str()
+            .unwrap()
+            .to_string();
+        let header_json: serde_json::Value = serde_json::from_slice(
+            &base64::Engine::decode(&base64::engine::general_purpose::STANDARD, header).unwrap(),
+        )
+        .unwrap();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let body_json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+        for value in [&body_json, &header_json] {
+            assert_eq!(value["x402Version"], 2);
+            assert!(value.get("x402_version").is_none());
+            let requirement = &value["accepts"][0];
+            assert!(requirement.get("maxAmountRequired").is_some());
+            assert!(requirement.get("payTo").is_some());
+            assert!(requirement.get("maxTimeoutSeconds").is_some());
+            assert!(requirement.get("max_amount_required").is_none());
+            assert!(requirement.get("pay_to").is_none());
+            assert!(requirement.get("max_timeout_seconds").is_none());
+        }
+        assert_eq!(body_json, header_json);
     }
 }

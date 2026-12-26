@@ -141,15 +141,15 @@ When a client calls a paid tool without payment:
 
 ```json
 {
-  "x402_version": 2,
+  "x402Version": 2,
   "accepts": [{
     "scheme": "exact",
     "network": "eip155:8453",
-    "max_amount_required": "0.003",
+    "maxAmountRequired": "0.003",
     "resource": "get_forecast",
-    "pay_to": "0x...",
+    "payTo": "0x...",
     "asset": "USDC",
-    "max_timeout_seconds": 60
+    "maxTimeoutSeconds": 60
   }]
 }
 ```
