@@ -53,21 +53,23 @@ When a client calls a paid tool without payment:
 
 ```json
 {
-  "x402_version": 2,
+  "x402Version": 2,
   "accepts": [{
     "scheme": "exact",
     "network": "eip155:8453",
-    "max_amount_required": "0.003",
+    "maxAmountRequired": "0.003",
     "resource": "get_forecast",
-    "pay_to": "0x...",
+    "payTo": "0x...",
     "asset": "USDC",
-    "max_timeout_seconds": 60
+    "maxTimeoutSeconds": 60
   }]
 }
 ```
 
-The reference server uses `x402_version: 2`, `scheme: "exact"`, and a fixed
-`max_timeout_seconds` of `60`. If a `CONTRACT` is configured, it is attached
+The reference server uses `x402Version: 2`, `scheme: "exact"`, and a fixed
+`maxTimeoutSeconds` of `60`. The 402 body and the `X-PAYMENT-REQUIRED` header
+use the x402 wire names (camelCase); the previous snake_case names are still
+accepted when reading. If a `CONTRACT` is configured, it is attached
 to each requirement under an `extra` object as `{ "contract": "0x…" }`.
 
 ## Payment Submission
