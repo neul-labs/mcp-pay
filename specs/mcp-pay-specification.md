@@ -86,6 +86,8 @@ At least one of `default`, `tools`, `resources`, or `prompts` MUST be present.
 | `tiers` | PricingTier[] | No | For tiered pricing |
 | `free_quota` | FreeQuota | No | Free tier allowance |
 
+When `model` is `tiered`, `tiers` MUST be a non-empty array, each `up_to` MUST be strictly greater than the previous one, and `"unlimited"` MAY appear only as the `up_to` of the last tier.
+
 #### 2.4 PaymentRail Object
 
 | Field | Type | Required | Description |
