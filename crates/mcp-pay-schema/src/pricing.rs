@@ -188,11 +188,74 @@ impl PricingTier {
 }
 
 /// Tier limit - either a number or "unlimited".
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged)]
+///
+/// Serialized as a JSON integer (`Count`) or the string `"unlimited"`, as in
+/// the JSON Schema. Any other value, including `null`, is rejected.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TierLimit {
     Count(u64),
     Unlimited,
+}
+
+const UNLIMITED: &str = "unlimited";
+
+impl Serialize for TierLimit {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            TierLimit::Count(n) => serializer.serialize_u64(*n),
+            TierLimit::Unlimited => serializer.serialize_str(UNLIMITED),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for TierLimit {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct TierLimitVisitor;
+
+        impl serde::de::Visitor<'_> for TierLimitVisitor {
+            type Value = TierLimit;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a non-negative integer or the string \"unlimited\"")
+            }
+
+            fn visit_u64<E: serde::de::Error>(self, n: u64) -> Result<TierLimit, E> {
+                Ok(TierLimit::Count(n))
+            }
+
+            fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<TierLimit, E> {
+                u64::try_from(n)
+                    .map(TierLimit::Count)
+                    .map_err(|_| E::invalid_value(serde::de::Unexpected::Signed(n), &self))
+            }
+
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<TierLimit, E> {
+                if s == UNLIMITED {
+                    Ok(TierLimit::Unlimited)
+                } else {
+                    Err(E::invalid_value(serde::de::Unexpected::Str(s), &self))
+                }
+            }
+        }
+
+        deserializer.deserialize_any(TierLimitVisitor)
+    }
+}
+
+impl JsonSchema for TierLimit {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "TierLimit".into()
+    }
+
+    fn json_schema(_generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "Upper bound for this tier",
+            "oneOf": [
+                { "type": "integer", "minimum": 1 },
+                { "type": "string", "const": "unlimited" }
+            ]
+        })
+    }
 }
 
 impl From<u64> for TierLimit {
@@ -270,6 +333,49 @@ mod tests {
         );
         let json = serde_json::to_string_pretty(&rule).unwrap();
         assert!(json.contains("\"model\": \"tiered\""));
+    }
+
+    #[test]
+    fn test_tier_limit_unlimited_is_the_string_unlimited() {
+        assert_eq!(
+            serde_json::to_value(TierLimit::Unlimited).unwrap(),
+            serde_json::json!("unlimited")
+        );
+        assert_eq!(
+            serde_json::from_str::<TierLimit>("\"unlimited\"").unwrap(),
+            TierLimit::Unlimited
+        );
+    }
+
+    #[test]
+    fn test_tier_limit_count_round_trips_as_an_integer() {
+        let value = serde_json::to_value(TierLimit::Count(1000)).unwrap();
+        assert_eq!(value, serde_json::json!(1000));
+        assert_eq!(
+            serde_json::from_value::<TierLimit>(value).unwrap(),
+            TierLimit::Count(1000)
+        );
+    }
+
+    #[test]
+    fn test_tier_limit_rejects_null_other_strings_and_negatives() {
+        for bad in ["null", "\"infinite\"", "\"1000\"", "-1", "1.5"] {
+            assert!(serde_json::from_str::<TierLimit>(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn test_tiered_rule_serializes_unlimited_tier_as_string() {
+        let rule = PricingRule::tiered(
+            "USD",
+            vec![
+                PricingTier::new(1000u64, "0.01"),
+                PricingTier::new("unlimited", "0.005"),
+            ],
+        );
+        let json = serde_json::to_value(&rule).unwrap();
+        assert_eq!(json["tiers"][0]["up_to"], serde_json::json!(1000));
+        assert_eq!(json["tiers"][1]["up_to"], serde_json::json!("unlimited"));
     }
 
     #[test]

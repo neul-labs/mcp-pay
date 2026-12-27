@@ -115,6 +115,23 @@ mod tests {
         // Verify
         assert_eq!(parsed.mcp_pay, "0.1");
         assert_eq!(parsed.accepts.len(), 2);
+
+        // The tiers survive the round trip, including the last "unlimited" tier
+        assert!(json.contains("\"up_to\": \"unlimited\""));
+        let tiers = parsed
+            .pricing
+            .get_tool_pricing("get_historical")
+            .and_then(|rule| rule.tiers.as_ref())
+            .expect("get_historical keeps its tiers");
+        let limits: Vec<TierLimit> = tiers.iter().map(|tier| tier.up_to.clone()).collect();
+        assert_eq!(
+            limits,
+            vec![
+                TierLimit::Count(1000),
+                TierLimit::Count(10000),
+                TierLimit::Unlimited
+            ]
+        );
         assert!(parsed.payment_sla.is_some());
         assert!(parsed.stats.is_some());
     }
