@@ -32,4 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `{ x402Version, paymentPayload, paymentRequirements }` instead of the bare
   payment payload.
 
+### Fixed
+
+- `mcp-pay-schema`: an `unlimited` pricing tier is serialized as `"unlimited"`, as the JSON Schema says, instead of `null`.
+
 [Unreleased]: https://github.com/neul-labs/mcp-pay/commits/main
