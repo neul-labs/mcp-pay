@@ -99,7 +99,7 @@ At least one of `default`, `tools`, `resources`, or `prompts` MUST be present.
 | `provider` | string | No | Payment provider (card rails) |
 | `lnurl` | string | No | LNURL (Lightning) |
 | `checkout_url` | string | No | Checkout URL (card) |
-| `priority` | integer | No | Rail preference (lower = preferred) |
+| `priority` | integer | No | Rail preference (0–255, lower = preferred) |
 
 #### 2.5 PaymentSla Object
 

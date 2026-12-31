@@ -212,6 +212,7 @@
         "priority": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 255,
           "default": 0,
           "description": "Rail preference (lower = preferred)"
         }

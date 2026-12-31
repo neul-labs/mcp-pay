@@ -194,4 +194,20 @@ mod tests {
         assert_eq!(rails[1].rail, RailType::Lightning);
         assert_eq!(rails[2].rail, RailType::Card);
     }
+
+    #[test]
+    fn test_priority_bounds_match_schema() {
+        let at_max = r#"{"rail":"x402","priority":255}"#;
+        let rail: PaymentRail = serde_json::from_str(at_max).unwrap();
+        assert_eq!(rail.priority, 255);
+
+        let above_max = r#"{"rail":"x402","priority":256}"#;
+        assert!(serde_json::from_str::<PaymentRail>(above_max).is_err());
+
+        let schema: serde_json::Value =
+            serde_json::from_str(include_str!("../../../specs/schema/pay.schema.json")).unwrap();
+        let priority_schema = &schema["$defs"]["PaymentRail"]["properties"]["priority"];
+        assert_eq!(priority_schema["minimum"], 0);
+        assert_eq!(priority_schema["maximum"], 255);
+    }
 }
