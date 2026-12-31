@@ -58,6 +58,11 @@ pub fn validate_manifest(value: &Value) -> Result<(), ValidationError> {
         });
     }
 
+    // Validate tiered pricing rules (ordering cannot be expressed in JSON Schema)
+    if let Some(pricing) = obj.get("pricing") {
+        validate_pricing(pricing)?;
+    }
+
     // Validate accepts is an array
     if !obj.get("accepts").map(|v| v.is_array()).unwrap_or(false) {
         return Err(ValidationError::InvalidValue {
@@ -118,6 +123,72 @@ fn validate_payment_rail(rail: &Value, index: usize) -> Result<(), ValidationErr
                 rail_type, valid_types
             ),
         });
+    }
+
+    Ok(())
+}
+
+/// Check every pricing rule in `default`, `tools`, `resources` and `prompts`.
+fn validate_pricing(pricing: &Value) -> Result<(), ValidationError> {
+    if let Some(rule) = pricing.get("default") {
+        validate_pricing_rule(rule, "pricing.default")?;
+    }
+    for section in ["tools", "resources", "prompts"] {
+        if let Some(rules) = pricing.get(section).and_then(Value::as_object) {
+            for (name, rule) in rules {
+                validate_pricing_rule(rule, &format!("pricing.{section}.{name}"))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A `tiered` rule needs a non-empty `tiers` array whose `up_to` values are
+/// strictly increasing, with `"unlimited"` allowed only on the last tier.
+fn validate_pricing_rule(rule: &Value, path: &str) -> Result<(), ValidationError> {
+    if rule.get("model").and_then(Value::as_str) != Some("tiered") {
+        return Ok(());
+    }
+
+    let tiers_path = format!("{path}.tiers");
+    let tiers = match rule.get("tiers").and_then(Value::as_array) {
+        Some(tiers) if !tiers.is_empty() => tiers,
+        _ => {
+            return Err(ValidationError::InvalidValue {
+                field: tiers_path,
+                reason: "A tiered rule must have a non-empty tiers array".into(),
+            });
+        }
+    };
+
+    let mut previous: Option<u64> = None;
+    for (i, tier) in tiers.iter().enumerate() {
+        let field = format!("{tiers_path}[{i}].up_to");
+        let up_to = tier.get("up_to");
+        if up_to.and_then(Value::as_str) == Some("unlimited") {
+            if i + 1 != tiers.len() {
+                return Err(ValidationError::InvalidValue {
+                    field,
+                    reason: "\"unlimited\" is only allowed on the last tier".into(),
+                });
+            }
+            continue;
+        }
+        let limit = up_to
+            .and_then(Value::as_u64)
+            .ok_or_else(|| ValidationError::InvalidValue {
+                field: field.clone(),
+                reason: "Must be a non-negative integer or \"unlimited\"".into(),
+            })?;
+        if let Some(prev) = previous.filter(|&prev| limit <= prev) {
+            return Err(ValidationError::InvalidValue {
+                field,
+                reason: format!(
+                    "up_to must be strictly increasing ({limit} is not greater than {prev})"
+                ),
+            });
+        }
+        previous = Some(limit);
     }
 
     Ok(())
@@ -319,5 +390,129 @@ mod tests {
             );
             assert!(validate_with_schema(&json).is_err(), "{pricing}");
         }
+    }
+
+    fn manifest_with_tiers(tiers: Value) -> Value {
+        serde_json::json!({
+            "mcp_pay": "1.0",
+            "pricing": {
+                "tools": {
+                    "get_historical": { "model": "tiered", "currency": "USD", "tiers": tiers }
+                }
+            },
+            "accepts": [{ "rail": "x402" }]
+        })
+    }
+
+    fn invalid_field(result: Result<(), ValidationError>) -> String {
+        match result {
+            Err(ValidationError::InvalidValue { field, .. }) => field,
+            other => panic!("expected InvalidValue, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_valid_three_tier_rule_is_accepted() {
+        let manifest = manifest_with_tiers(serde_json::json!([
+            { "up_to": 1000, "amount": "0.01" },
+            { "up_to": 10000, "amount": "0.008" },
+            { "up_to": "unlimited", "amount": "0.005" }
+        ]));
+        assert!(validate_manifest(&manifest).is_ok());
+    }
+
+    #[test]
+    fn test_empty_tiers_are_rejected() {
+        let manifest = manifest_with_tiers(serde_json::json!([]));
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.tools.get_historical.tiers"
+        );
+    }
+
+    #[test]
+    fn test_missing_tiers_are_rejected() {
+        let manifest = serde_json::json!({
+            "mcp_pay": "1.0",
+            "pricing": { "default": { "model": "tiered", "currency": "USD" } },
+            "accepts": [{ "rail": "x402" }]
+        });
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.default.tiers"
+        );
+    }
+
+    #[test]
+    fn test_out_of_order_tiers_are_rejected() {
+        let manifest = manifest_with_tiers(serde_json::json!([
+            { "up_to": 10000, "amount": "0.01" },
+            { "up_to": 1000, "amount": "0.008" }
+        ]));
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.tools.get_historical.tiers[1].up_to"
+        );
+    }
+
+    #[test]
+    fn test_repeated_up_to_is_rejected() {
+        let manifest = manifest_with_tiers(serde_json::json!([
+            { "up_to": 1000, "amount": "0.01" },
+            { "up_to": 1000, "amount": "0.008" }
+        ]));
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.tools.get_historical.tiers[1].up_to"
+        );
+    }
+
+    #[test]
+    fn test_unlimited_before_last_tier_is_rejected() {
+        let manifest = manifest_with_tiers(serde_json::json!([
+            { "up_to": 1000, "amount": "0.01" },
+            { "up_to": "unlimited", "amount": "0.008" },
+            { "up_to": 10000, "amount": "0.005" }
+        ]));
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.tools.get_historical.tiers[1].up_to"
+        );
+    }
+
+    #[test]
+    fn test_non_numeric_up_to_is_rejected() {
+        let manifest = manifest_with_tiers(serde_json::json!([
+            { "up_to": "lots", "amount": "0.01" }
+        ]));
+        assert_eq!(
+            invalid_field(validate_manifest(&manifest)),
+            "pricing.tools.get_historical.tiers[0].up_to"
+        );
+    }
+
+    #[test]
+    fn test_tiered_rules_are_checked_in_resources_and_prompts() {
+        for section in ["resources", "prompts"] {
+            let manifest = serde_json::json!({
+                "mcp_pay": "1.0",
+                "pricing": { section: { "x": { "model": "tiered", "tiers": [] } } },
+                "accepts": [{ "rail": "x402" }]
+            });
+            assert_eq!(
+                invalid_field(validate_manifest(&manifest)),
+                format!("pricing.{section}.x.tiers")
+            );
+        }
+    }
+
+    #[test]
+    fn test_non_tiered_rules_ignore_tiers() {
+        let manifest = serde_json::json!({
+            "mcp_pay": "1.0",
+            "pricing": { "default": { "model": "per_call", "amount": "0.003", "currency": "USD" } },
+            "accepts": [{ "rail": "x402" }]
+        });
+        assert!(validate_manifest(&manifest).is_ok());
     }
 }
