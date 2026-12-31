@@ -1,0 +1,35 @@
+{
+  "mcp_pay": "0.1",
+  "server_card": "/.well-known/mcp/server-card.json",
+  "pricing": {
+    "default": {
+      "model": "free"
+    },
+    "tools": {
+      "get_forecast": {
+        "model": "per_call",
+        "amount": "0.003",
+        "currency": "USD"
+      }
+    }
+  },
+  "accepts": [
+    {
+      "rail": "x402",
+      "network": "eip155:8453",
+      "asset": "USDC",
+      "pay_to": "0x1234..."
+    },
+    {
+      "rail": "lightning",
+      "lnurl": "lnurl1dp68gurn8ghj7..."
+    }
+  ],
+  "payment_sla": {
+    "settlement_time_seconds": {
+      "x402": 2,
+      "lightning": 5
+    },
+    "refund_policy": "full_refund_on_failure"
+  }
+}

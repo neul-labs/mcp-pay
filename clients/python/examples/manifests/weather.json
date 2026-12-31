@@ -1,0 +1,37 @@
+{
+  "$schema": "https://mcp-pay.io/schema/v0.1/mcp-pay.schema.json",
+  "mcp_pay": "0.1",
+  "server_card": "/.well-known/mcp/server-card.json",
+  "pricing": {
+    "default": {
+      "model": "free"
+    },
+    "tools": {
+      "get_forecast": {
+        "model": "per_call",
+        "amount": "0.003",
+        "currency": "USD"
+      }
+    }
+  },
+  "accepts": [
+    {
+      "rail": "x402",
+      "network": "eip155:8453",
+      "asset": "USDC",
+      "pay_to": "0x1234...",
+      "facilitator": "https://x402.org/facilitator",
+      "priority": 0
+    }
+  ],
+  "payment_sla": {
+    "settlement_time_seconds": {
+      "x402": 2
+    },
+    "refund_policy": "full_refund_on_failure"
+  },
+  "stats": {
+    "total_transactions": 15420000,
+    "success_rate": "99.8"
+  }
+}

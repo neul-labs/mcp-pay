@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `mcp-pay-schema`: the `mcp-pay.json` manifest for declaring tool pricing and payment rails (x402, MPP, Lightning, card), served at `/.well-known/mcp/pay.json`.
 - `mcp-pay-server`: a reference Rust server with free and payment-gated endpoints using the HTTP 402 flow.
+- `clients/python`: a Python client (`mcp_pay`) that reads a manifest, returns a
+  tool's price with the same lookup as `Pricing::get_tool_pricing`, and wraps a
+  tool so a call over budget is refused instead of made (#76).
 
 ### Changed
 

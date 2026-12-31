@@ -1,0 +1,36 @@
+{
+  "$schema": "https://mcp-pay.io/schema/v0.1/pay.schema.json",
+  "mcp_pay": "0.1",
+  "pricing": {
+    "tools": {
+      "get_weather": { "model": "free" },
+      "get_forecast": {
+        "model": "per_call",
+        "amount": "0.003",
+        "currency": "USD",
+        "unit": "call"
+      },
+      "get_historical": {
+        "model": "tiered",
+        "currency": "USD",
+        "unit": "call",
+        "tiers": [
+          { "up_to": 1000, "amount": "0.01" },
+          { "up_to": 10000, "amount": "0.008" },
+          { "up_to": "unlimited", "amount": "0.005" }
+        ]
+      }
+    }
+  },
+  "accepts": [
+    {
+      "rail": "x402",
+      "network": "eip155:8453",
+      "asset": "USDC",
+      "contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "pay_to": "0x1234567890abcdef1234567890abcdef12345678",
+      "facilitator": "https://x402.org/facilitator",
+      "priority": 0
+    }
+  ]
+}
