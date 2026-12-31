@@ -8,7 +8,7 @@ use crate::stats::PaymentStats;
 
 /// Root MCP-Pay manifest structure.
 ///
-/// This is served at `/.well-known/mcp-pay.json` and declares
+/// This is served at `/.well-known/mcp/pay.json` and declares
 /// payment capabilities for an MCP server.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct McpPayManifest {

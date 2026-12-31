@@ -1,6 +1,6 @@
 //! Well-known endpoint handlers.
 //!
-//! Serves the mcp-pay.json manifest at /.well-known/mcp-pay.json
+//! Serves the mcp-pay.json manifest at /.well-known/mcp/pay.json
 
 use axum::{
     Json,

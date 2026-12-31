@@ -3,15 +3,16 @@
 //! A reference implementation of an MCP server with payment gating.
 //!
 //! This server demonstrates:
-//! - Serving `/.well-known/mcp-pay.json` for payment discovery
+//! - Serving `/.well-known/mcp/pay.json` for payment discovery
 //! - HTTP 402 payment flow with x402
 //! - Free and paid tool endpoints
 //!
 //! # Running
 //!
 //! ```bash
-//! # Set environment variables (optional, has defaults)
+//! # Required: the 0x address that receives payments
 //! export PAY_TO_ADDRESS=0x1234...
+//! # Optional
 //! export HTTP_ADDR=127.0.0.1:3000
 //!
 //! # Run the server
@@ -20,7 +21,7 @@
 //!
 //! # Endpoints
 //!
-//! - `GET /.well-known/mcp-pay.json` - Payment manifest
+//! - `GET /.well-known/mcp/pay.json` - Payment manifest
 //! - `GET /api/weather?city=London` - Current weather (FREE)
 //! - `GET /api/forecast?city=London` - 7-day forecast (PAID)
 //! - `GET /health` - Health check
