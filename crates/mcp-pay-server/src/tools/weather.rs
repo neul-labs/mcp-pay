@@ -64,15 +64,19 @@ pub async fn get_forecast(city: &str) -> String {
         "Thunderstorm",
     ];
 
+    let today = chrono::Utc::now().date_naive();
     let forecast: Vec<ForecastEntry> = (0..7)
         .map(|day| {
             let day_hash = hash + day as u32;
             let high = 18.0 + (day_hash % 15) as f64;
             let low = high - 5.0 - (day_hash % 8) as f64;
             let precip = (day_hash % 100) as u8;
+            let date = (today + chrono::Duration::days(day))
+                .format("%Y-%m-%d")
+                .to_string();
 
             ForecastEntry {
-                date: format!("2025-09-{:02}", 15 + day),
+                date,
                 high_c: high,
                 low_c: low,
                 condition: conditions[(day_hash as usize) % conditions.len()].to_string(),
@@ -122,10 +126,23 @@ mod tests {
 
     #[tokio::test]
     async fn test_get_forecast() {
+        let before = chrono::Utc::now().date_naive();
         let result = get_forecast("Tokyo").await;
-        // Should return 7 days of forecast
+        let after = chrono::Utc::now().date_naive();
         let forecast: Vec<ForecastEntry> = serde_json::from_str(&result).unwrap();
         assert_eq!(forecast.len(), 7);
+
+        let first = chrono::NaiveDate::parse_from_str(&forecast[0].date, "%Y-%m-%d").unwrap();
+        assert!(
+            first == before || first == after,
+            "first date {first} not today ({before}..={after})"
+        );
+        for (i, entry) in forecast.iter().enumerate() {
+            let expected = (first + chrono::Duration::days(i as i64))
+                .format("%Y-%m-%d")
+                .to_string();
+            assert_eq!(entry.date, expected);
+        }
     }
 
     #[tokio::test]
