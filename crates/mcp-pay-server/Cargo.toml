@@ -12,6 +12,7 @@ categories.workspace = true
 description = "Payment awareness layer for MCP: reference server with payment-gated tools"
 
 [dependencies]
+url = { workspace = true }
 mcp-pay-schema = { workspace = true }
 
 # MCP

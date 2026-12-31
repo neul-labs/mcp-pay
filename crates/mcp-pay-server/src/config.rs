@@ -75,17 +75,28 @@ impl Config {
             );
         }
 
+        let http_addr_raw = lookup("HTTP_ADDR").unwrap_or_else(|| "127.0.0.1:3000".to_string());
+        let http_addr: SocketAddr = http_addr_raw.parse().map_err(|_| {
+            anyhow::anyhow!("HTTP_ADDR={http_addr_raw} is not an address such as 127.0.0.1:3000")
+        })?;
+
+        let x402_facilitator = lookup("X402_FACILITATOR")
+            .unwrap_or_else(|| "https://x402.org/facilitator".to_string());
+        match url::Url::parse(&x402_facilitator) {
+            Ok(parsed) if matches!(parsed.scheme(), "http" | "https") && parsed.has_host() => {}
+            _ => anyhow::bail!(
+                "X402_FACILITATOR={x402_facilitator} is not an http or https URL such as https://x402.org/facilitator"
+            ),
+        }
+
         Ok(Self {
-            http_addr: lookup("HTTP_ADDR")
-                .unwrap_or_else(|| "127.0.0.1:3000".to_string())
-                .parse()?,
+            http_addr,
 
             service_name: lookup("SERVICE_NAME").unwrap_or_else(|| "mcp-pay-weather".to_string()),
 
             pay_to_address,
 
-            x402_facilitator: lookup("X402_FACILITATOR")
-                .unwrap_or_else(|| "https://x402.org/facilitator".to_string()),
+            x402_facilitator,
 
             network: lookup("NETWORK").unwrap_or_else(|| "eip155:8453".to_string()),
 
@@ -231,6 +242,31 @@ mod tests {
                 .unwrap_err()
                 .to_string();
             assert!(err.contains("PRICE_PER_CALL"), "{price:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn test_invalid_http_addr_names_variable() {
+        for addr in ["", "localhost:3000", "not-an-addr", "127.0.0.1"] {
+            let err = load(&[("PAY_TO_ADDRESS", ADDRESS), ("HTTP_ADDR", addr)])
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("HTTP_ADDR"), "{addr:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn test_invalid_x402_facilitator_is_refused() {
+        for bad in ["", "not a url", "ftp://x", "javascript:alert(1)", "http://"] {
+            let err = load(&[("PAY_TO_ADDRESS", ADDRESS), ("X402_FACILITATOR", bad)])
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("X402_FACILITATOR"), "{bad:?}: {err}");
+        }
+
+        for good in ["http://127.0.0.1:8080", "https://x402.org/facilitator"] {
+            let config = load(&[("PAY_TO_ADDRESS", ADDRESS), ("X402_FACILITATOR", good)]).unwrap();
+            assert_eq!(config.x402_facilitator, good);
         }
     }
 }
